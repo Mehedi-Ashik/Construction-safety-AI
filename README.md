@@ -1,141 +1,109 @@
 # Construction Equipment Safety Dispatch
 
-**Course:** ADS 0613-214 Artificial Intelligence Lab (Fall 2026)
-**Project:** 21, Construction Site Heavy Equipment Dispatch & Safety
+**ADS 0613-214 Artificial Intelligence Lab (Fall 2026) | Project 21**
 **Student:** Mehedi Hasan Ashik | **Roll:** 251035037
 **Department:** Artificial Intelligence and Data Science, Green University of Bangladesh
-**Instructor:** Md. Maruful Islam Maruf
+**Instructor:** Md. Maruful Islam Maruf | **Section:** 250 D1
 
----
-
-## Overview
-
-An AI-based dispatch and safety system for a construction site. It routes heavy
-machinery (excavators, cranes), assigns machines to safe operating zones,
-predicts equipment failure, and clusters hazard zones, using a 5-stage pipeline
-that covers Labs 01 to 06.
+A five-stage AI pipeline for a construction site: route planning, equipment placement, failure prediction, hazard-zone clustering and WEKA validation.
 
 ## Pipeline
 
-| Stage | Lab | Technique | Task in this project |
-|-------|-----|-----------|----------------------|
-| 1 | Lab 1-2 | BFS, DFS, DLS, IDDFS, A* | Route excavators and cranes across the site grid |
-| 2 | Lab 3 | Backtracking CSP | Assign machines to zones; cranes keep safety buffer zones |
-| 3 | Lab 4 | KNN, Decision Tree | Predict equipment failure (`Risk` vs `Safe`) |
-| 4 | Lab 5 | K-Means + Elbow (WCSS) | Cluster site hazard zones |
-| 5 | Lab 6 | WEKA (J48, Naive Bayes, SimpleKMeans) | 10-fold cross-validation on `construction_safety.arff` |
+| Stage | Topic | Method | Task |
+|-------|-------|--------|------|
+| 1 | Graph search | BFS, DFS, DLS, IDDFS, A* | Route an excavator across a 10x10 site grid with mud (cost 3) and blocked cells |
+| 2 | CSP | Backtracking search | Place 6 machines in 12 zones; cranes avoid soft ground and need a safety buffer |
+| 3 | Supervised ML | KNN (K=5), Decision Tree (depth 3) | Predict equipment status: Risk or Safe |
+| 4 | Unsupervised ML | K-Means + Elbow method | Cluster site hazard zones by noise and dust |
+| 5 | WEKA | J48, Naive Bayes, SimpleKMeans | 10-fold cross-validation on the ARFF dataset |
 
-## Project Structure
+## Repository Structure
 
-```
-construction_safety_ai/
-├── construction_safety.py     # Stages 1-2 (VS Code); Stages 3-4 run in Colab
-├── construction_safety.arff   # Stage 5 dataset (WEKA)
-├── stage1_search.png          # Stage 1 plot
-├── stage2_csp.png             # Stage 2 plot
-├── stage3_boundary.png        # Stage 3 decision boundaries
-├── stage4_kmeans.png          # Stage 4 elbow + clusters
-├── weka_j48.png               # WEKA J48 output
-├── weka_nb.png                # WEKA Naive Bayes output
-├── weka_kmeans.png            # WEKA SimpleKMeans output
-├── README.md
-└── report/                    # LaTeX report + slides
-```
-
-## Requirements
-
-- Python 3.10+
-- numpy, pandas, matplotlib, scikit-learn
-- WEKA 3.8+ (for Stage 5)
-
-```bash
-python -m pip install numpy pandas matplotlib scikit-learn
+```text
+Construction-safety-AI/
+|-- README.md
+|-- requirements.txt
+|-- src/
+|   `-- construction_safety.py      # Stages 1-4 (single script)
+|-- data/
+|   `-- construction_safety.arff    # Stage 5 dataset (200 instances)
+|-- results/                        # Plots and WEKA output screenshots
+`-- docs/
+    |-- Project21_Report.pdf        # LaTeX report
+    `-- Project21_Slides.pptx       # 8-slide presentation
 ```
 
 ## How to Run
 
 ```bash
-python construction_safety.py
+pip install -r requirements.txt
+python src/construction_safety.py
 ```
 
-The script prints the comparison tables and saves the plots as `.png` files.
-Stages 3 and 4 (scikit-learn) were run in Google Colab because Windows
-Application Control blocked scikit-learn DLLs on the local machine.
+The script runs Stages 1-4 in order, prints the results to the terminal and saves the plots (`stage1_search.png` to `stage4_kmeans.png`) and two CSV files in the current folder. Set `SHOW_PLOTS = True` at the top of the script to open plot windows instead.
 
-## Stage 1: Search Results
+Stage 5 is done in the WEKA Explorer: open `data/construction_safety.arff` and run J48, NaiveBayes (10-fold cross-validation) and SimpleKMeans (numClusters 4, seed 10).
 
-Grid: 10x10 site, start (0, 0), goal (9, 8). Mud cells cost 3, open ground costs 1.
+## Results
 
-| Algorithm | Path Cost | Steps | Expanded Nodes |
+### Stage 1: Search on the weighted grid (start (0,0), goal (9,8))
+
+| Algorithm | Path cost | Steps | Nodes expanded |
 |-----------|-----------|-------|----------------|
 | BFS | 21 | 17 | 77 |
 | DFS | 45 | 37 | 38 |
-| DLS (limit=20) | 25 | 19 | 166 |
-| IDDFS (depth=17) | 21 | 17 | 1295 |
-| A* | 19 | 17 | 56 |
+| DLS (limit 20) | 25 | 19 | 166 |
+| IDDFS (depth 17) | 21 | 17 | 1295 |
+| **A\*** | **19** | 17 | 56 |
 
-A* gives the lowest cost (19) because it accounts for mud cost, and it expands far fewer nodes than IDDFS.
+A* finds the cheapest route because it accounts for mud cost, while BFS and IDDFS only minimise the number of steps.
 
-## Stage 2: CSP Backtracking Results
+![Stage 1](results/stage1_search.png)
 
-6 machines placed in a 3x4 zone map. Constraints: one machine per zone, cranes
-not on soft ground (Z5, Z6), no machine adjacent to a crane (safety buffer).
+### Stage 2: CSP machine placement
 
-| Machine | Zone |
-|---------|------|
-| Crane1 | Z0 |
-| Crane2 | Z2 |
-| Excavator | Z5 |
-| Bulldozer | Z7 |
-| Loader | Z8 |
-| Roller | Z9 |
-
+Crane1 -> Z0, Crane2 -> Z2, Excavator -> Z5, Bulldozer -> Z7, Loader -> Z8, Roller -> Z9
 Tries: 37 | Backtracks: 0
 
-## Stage 3: Supervised ML Results
+![Stage 2](results/stage2_csp.png)
 
-Fixed-seed dataset (seed=42), 200 rows, features: engine_hours, vibration.
-Train/test split 75/25.
+### Stage 3: Supervised learning (fixed seed 42, 150 train / 50 test)
 
-| Model | Test Accuracy |
+| Model | Test accuracy |
 |-------|---------------|
 | KNN (K=5) | 74.00% |
-| Decision Tree (depth=3) | 92.00% |
+| Decision Tree (depth 3) | 92.00% |
 
-KNN is sensitive to feature scale (engine_hours range is far larger than vibration), so the Decision Tree performs better.
+KNN is weaker because the features are not scaled: engine hours (0-5000) dominate vibration (0-10) in the distance.
 
-## Stage 4: K-Means + Elbow Results
+![Stage 3](results/stage3_boundary.png)
 
-Hazard zone data (noise dB, dust level), 160 points, fixed seed 42.
-WCSS drops sharply until K=3-4 and then flattens, so the optimal K is 4.
+### Stage 4: K-Means and Elbow (160 points, K=4)
 
-## Stage 5: WEKA Results
+The WCSS curve bends at K=4 (1168.31), after which the drop is small.
 
-Dataset: `construction_safety.arff`, 200 instances, 4 numeric attributes,
-class `status {Risk, Safe}`. Test option: 10-fold cross-validation.
+![Stage 4](results/stage4_kmeans.png)
 
-| Model | Correctly Classified | Kappa |
-|-------|----------------------|-------|
-| J48 | 171 / 200 (85.5%) | 0.6931 |
-| Naive Bayes | 172 / 200 (86%) | 0.7016 |
+### Stage 5: WEKA (10-fold cross-validation, 200 instances)
 
-SimpleKMeans (K=4): within-cluster sum of squared errors = 46.05.
-Cluster sizes: 78, 40, 42, 40.
+| Classifier | Correct | Accuracy | Kappa | ROC area |
+|------------|---------|----------|-------|----------|
+| J48 | 171 / 200 | 85.5% | 0.6931 | 0.849 |
+| Naive Bayes | 172 / 200 | 86.0% | 0.7016 | 0.936 |
 
-## Progress
+SimpleKMeans (K=4, seed 10): within-cluster sum of squared errors = 46.05.
 
-- [x] Environment setup
-- [x] Stage 1: Search
-- [x] Stage 2: CSP Backtracking
-- [x] Stage 3: KNN and Decision Tree
-- [x] Stage 4: K-Means and Elbow
-- [x] Stage 5: ARFF and WEKA
-- [ ] LaTeX report
-- [ ] 8-slide presentation
+Screenshots: [J48](results/weka_j48.png), [Naive Bayes](results/weka_nb.png), [SimpleKMeans](results/weka_kmeans.png)
 
-## Deliverables
+## Requirements
 
-1. `construction_safety.py`: executable Python code (Stages 1-4)
-2. `construction_safety.arff`: WEKA dataset
-3. LaTeX project report (PDF)
-4. 8-slide presentation for the viva
+- Python 3.10+
+- numpy, pandas, matplotlib, scikit-learn
+- WEKA 3.8+ (Stage 5)
+
+Note: Stages 3-4 were executed in Google Colab because a Windows Application Control policy on the author's laptop blocked scikit-learn.
+
+## Documents
+
+- Report: [docs/Project21_Report.pdf](docs/Project21_Report.pdf)
+- Slides: [docs/Project21_Slides.pptx](docs/Project21_Slides.pptx)

@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+equipment_data.csv
+hazard_zones.csv
